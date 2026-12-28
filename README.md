@@ -22,7 +22,7 @@ Every project in this portfolio is written the way I deploy it in an organizatio
 
 ## About
 
-**[Your Name]** — [Executive Title, e.g., Chief Data Officer / VP Data & Analytics]
+Amol Phatak Senior Data Specialist
 
 [2–3 sentences: years of experience, industries, scale of data platforms and organizations led, signature achievements.]
 
