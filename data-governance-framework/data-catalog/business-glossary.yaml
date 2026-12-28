@@ -1,0 +1,35 @@
+# Business glossary — the terms used by the governance policies and the
+# revenue example. Full glossary (12 terms) in ../../data-catalog-lineage/glossary/glossary.yaml
+version: "2.0"
+owner: data-governance-council
+terms:
+  - term: Revenue
+    definition: "All gross value of completed orders in the period, before discounts, refunds, or taxes."
+    formula: "SUM(gross_amount) WHERE status = 'completed'"
+    owner: CFO
+    synonyms: [Gross Revenue, Bookings (do not use interchangeably)]
+    version: 2
+
+  - term: Net Revenue
+    definition: "Revenue after contractual discounts, minus refunds, recognized in the period."
+    formula: "SUM(net_amount) WHERE status = 'completed'"
+    owner: CFO
+    synonyms: [Net Revenue, Recognized Revenue (check accrual basis first)]
+    version: 2
+
+  - term: Customer
+    definition: "A legal account with at least one active subscription. A contact person is NOT a customer."
+    owner: VP Customer Operations
+    synonyms: [Account, Customer Account]
+    version: 2
+
+  - term: Active Customer
+    definition: "A customer with at least one completed order in the trailing 3 months."
+    formula: "COUNT(DISTINCT customer_id) with completed order in trailing 90 days"
+    owner: VP Customer Operations
+    version: 2
+
+  - term: Order
+    definition: "A customer transaction containing one or more line items, with a final status."
+    owner: VP Finance
+    version: 1

@@ -1,0 +1,161 @@
+# Production data catalog — source of truth (YAML).
+# Renders into DataHub/Collibra/Alation/Atlan or static docs. See README for the record schema.
+version: "1.0"
+generated: "2026-12-03"
+conventions:
+  classification: {1: public, 2: internal, 3: confidential, 4: restricted}
+  layers: {bronze: "raw, immutable", silver: "conformed (stg_*)", gold: "decision models"}
+
+assets:
+  # ---------------- BRONZE ----------------
+  - id: bronze.crm_customers
+    name: crm_customers
+    layer: bronze
+    domain: customer
+    description: "Raw CRM customer extract. Never modified; re-derivation is always possible."
+    business_owner: "VP Customer Operations"
+    technical_owner: "[eng-platform]"
+    classification: 4
+    quality_tier: P1
+    produced_by: job_crm_customers_nightly
+    consumed_by: [silver.customer]
+
+  - id: bronze.erp_orders
+    name: erp_orders
+    layer: bronze
+    domain: finance
+    description: "Raw ERP order headers."
+    business_owner: "CFO"
+    technical_owner: "[eng-platform]"
+    classification: 3
+    quality_tier: P1
+    produced_by: job_erp_orders_nightly
+    consumed_by: [silver.order]
+
+  - id: bronze.erp_order_items
+    name: erp_order_items
+    layer: bronze
+    domain: finance
+    description: "Raw ERP order line items."
+    business_owner: "CFO"
+    technical_owner: "[eng-platform]"
+    classification: 3
+    quality_tier: P1
+    produced_by: job_erp_orders_nightly
+    consumed_by: [silver.order_item]
+
+  - id: bronze.erp_products
+    name: erp_products
+    layer: bronze
+    domain: product
+    description: "Raw ERP product catalog."
+    business_owner: "VP Product"
+    technical_owner: "[eng-platform]"
+    classification: 2
+    quality_tier: P2
+    produced_by: job_erp_products_nightly
+    consumed_by: [silver.product]
+
+  # ---------------- SILVER ----------------
+  - id: silver.customer
+    name: customer (golden record)
+    layer: silver
+    domain: customer
+    description: >
+      Canonical customer per the MDM policy: CRM is system of record,
+      attributes conformed to estate standards. The join key of the estate.
+    business_owner: "VP Customer Operations"
+    data_steward: "[steward-customer]"
+    technical_owner: "[eng-platform]"
+    classification: 4
+    quality_tier: P1
+    produced_by: [bronze.crm_customers, job_crm_customers_nightly]
+    consumed_by: [marts.monthly_revenue, marts.customer_cohorts, snapshots.customers]
+    certified: true
+
+  - id: silver.order
+    name: order
+    layer: silver
+    domain: finance
+    description: "Conformed order headers; net derived (gross − discount)."
+    business_owner: "CFO"
+    data_steward: "[steward-finance]"
+    technical_owner: "[eng-platform]"
+    classification: 3
+    quality_tier: P1
+    produced_by: [bronze.erp_orders, job_erp_orders_nightly]
+    consumed_by: [marts.monthly_revenue]
+    certified: true
+
+  - id: silver.order_item
+    name: order_item
+    layer: silver
+    domain: finance
+    description: "Conformed order lines with derived line_gross."
+    business_owner: "CFO"
+    data_steward: "[steward-finance]"
+    technical_owner: "[eng-platform]"
+    classification: 3
+    quality_tier: P1
+    produced_by: [bronze.erp_order_items, job_erp_orders_nightly]
+    consumed_by: [marts.monthly_revenue]
+    certified: true
+
+  - id: silver.product
+    name: product
+    layer: silver
+    domain: product
+    description: "Conformed product catalog; category taxonomy v3."
+    business_owner: "VP Product"
+    data_steward: "[steward-product]"
+    technical_owner: "[eng-platform]"
+    classification: 2
+    quality_tier: P2
+    produced_by: [bronze.erp_products, job_erp_products_nightly]
+    consumed_by: [marts.monthly_revenue]
+    certified: false
+
+  # ---------------- GOLD ----------------
+  - id: marts.monthly_revenue
+    name: monthly_revenue
+    layer: gold
+    domain: finance
+    description: >
+      THE revenue number: net revenue by month / category / region / segment.
+      Glossary v2 "Net Revenue". P1; published only when the quality gate passes.
+    business_owner: "CFO"
+    data_steward: "[steward-finance]"
+    technical_owner: "[eng-analytics]"
+    classification: 3
+    quality_tier: P1
+    produced_by: [silver.order, silver.order_item, silver.product, silver.customer]
+    consumed_by: [bi.revenue_dashboard, board.monthly_flash]
+    certified: true
+
+  - id: marts.customer_cohorts
+    name: customer_cohorts
+    layer: gold
+    domain: customer
+    description: "Cohort retention (first-order cohort × active month)."
+    business_owner: "VP Customer Operations"
+    data_steward: "[steward-customer]"
+    technical_owner: "[eng-analytics]"
+    classification: 2
+    quality_tier: P2
+    produced_by: [silver.customer, marts.monthly_revenue]
+    consumed_by: [bi.revenue_dashboard]
+    certified: false
+
+  # ---------------- BI ----------------
+  - id: bi.revenue_dashboard
+    name: Revenue & Growth Dashboard
+    layer: bi
+    domain: finance
+    description: "Exec dashboard; see analytics/dashboards/executive-kpis.md for spec."
+    business_owner: "CFO"
+    technical_owner: "[eng-analytics]"
+    classification: 3
+    quality_tier: P1
+    produced_by: [marts.monthly_revenue, marts.customer_cohorts]
+    consumed_by: [board.monthly_flash, exec-team]
+    certified: true

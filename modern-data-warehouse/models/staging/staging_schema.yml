@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: >
+      Conformed customer records (golden record). Source: CRM.
+      Every customer_id here is a canonical key used across the estate.
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: email
+        tests: [not_null]
+      - name: segment
+        tests:
+          - accepted_values:
+              values: [enterprise, midmarket, smb, unknown]
+
+  - name: stg_orders
+    description: "Conformed order headers. Source: ERP."
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: net_amount
+        tests: [not_null]
+        description: "Gross minus discount. Zero is possible (fully-discounted line); negative is enforced as a failure at the mart level."
+
+  - name: stg_order_items
+    description: "Conformed order lines. Source: ERP."
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      - name: quantity
+        tests:
+          - not_null
+          - positive_value   # custom macro: quantity must be > 0
+
+  - name: stg_products
+    description: "Conformed product catalog. Source: ERP."
+    columns:
+      - name: product_id
+        tests: [unique, not_null]

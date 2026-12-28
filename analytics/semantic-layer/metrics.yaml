@@ -1,0 +1,147 @@
+# Semantic (metric) layer — the estate's certified numbers.
+# Every dashboard, board pack, and alert MUST reference a metric here.
+# Format is deliberately plain: maps 1:1 to MetricFlow/dbt Metrics,
+# Looker LookML, Tableau Pulse, or an in-house service.
+version: 1
+conventions:
+  certification: "metrics are versioned with the glossary; changes are governance events"
+  models:
+    monthly_revenue: marts.monthly_revenue
+    customer_cohorts: marts.customer_cohorts
+
+metrics:
+  - name: net_revenue
+    label: Net Revenue
+    definition: "Glossary v2 — completed orders after contractual discounts, minus refunds."
+    type: simple
+    expression: "sum(net_revenue)"
+    model: monthly_revenue
+    time: month
+    dimensions: [product_category, region, customer_segment]
+    owner: CFO
+    glossary_ref: {term: "Net Revenue", version: 2}
+    certified: true
+
+  - name: gross_revenue
+    label: Gross Revenue
+    definition: "Glossary v2 — completed orders before discounts or refunds."
+    type: simple
+    expression: "sum(gross_revenue)"
+    model: monthly_revenue
+    time: month
+    dimensions: [product_category, region, customer_segment]
+    owner: CFO
+    certified: true
+
+  - name: revenue_discount_rate
+    label: Discount Rate
+    definition: "1 − (Net Revenue ÷ Gross Revenue). Rising rates erode margin even when net holds."
+    type: derived
+    expression: "1 - (net_revenue / gross_revenue)"
+    model: monthly_revenue
+    time: month
+    dimensions: [product_category, region]
+    owner: CFO
+    certified: true
+
+  - name: order_count
+    label: Orders
+    definition: "Completed orders in the period."
+    type: simple
+    expression: "sum(order_count)"
+    model: monthly_revenue
+    time: month
+    dimensions: [product_category, region, customer_segment]
+    owner: VP Finance
+    certified: true
+
+  - name: aov
+    label: Average Order Value
+    definition: "Glossary v1 — Net Revenue ÷ completed Orders."
+    type: derived
+    expression: "net_revenue / order_count"
+    model: monthly_revenue
+    time: month
+    dimensions: [product_category, region, customer_segment]
+    owner: VP Finance
+    glossary_ref: {term: "AOV", version: 1}
+    certified: true
+
+  - name: unique_customers
+    label: Purchasing Customers
+    definition: "Distinct customers with ≥1 completed order in the period."
+    type: simple
+    expression: "sum(unique_customers)"   # note: not additive across dims; see 'active_customers' for the rolling definition
+    model: monthly_revenue
+    time: month
+    owner: VP Customer Operations
+    certified: false
+
+  - name: active_customers
+    label: Active Customers
+    definition: "Glossary v2 — customers with ≥1 completed order in the trailing 3 months."
+    type: rolling_window
+    expression: "distinct count of customers with a completed order in trailing 90 days"
+    model: customer_cohorts
+    time: month
+    dimensions: [customer_segment, region]
+    owner: VP Customer Operations
+    glossary_ref: {term: "Active Customer", version: 2}
+    certified: true
+
+  - name: new_customers
+    label: New Customers
+    definition: "Customers whose first completed order lands in the period."
+    type: simple
+    expression: "count of customers whose cohort_month = period"
+    model: customer_cohorts
+    time: month
+    dimensions: [customer_segment, region]
+    owner: VP Customer Operations
+    certified: true
+
+  - name: churn_rate
+    label: Churn Rate
+    definition: "Glossary v1 — active customers at month start with no completed order in the month."
+    type: derived
+    expression: "lost_active_customers / active_customers_at_start"
+    model: customer_cohorts
+    time: month
+    dimensions: [customer_segment, region, product_category]
+    owner: VP Customer Operations
+    glossary_ref: {term: "Churn Rate", version: 1}
+    certified: true
+
+  - name: nrr
+    label: Net Revenue Retention
+    definition: "Glossary v1 — cohort's net revenue this quarter ÷ same cohort's first-quarter net revenue."
+    type: derived
+    expression: "cohort_net_revenue(current_q) / cohort_net_revenue(first_q)"
+    model: customer_cohorts
+    time: quarter
+    dimensions: [customer_segment, product_category]
+    owner: CFO
+    glossary_ref: {term: "NRR", version: 1}
+    certified: true
+
+  - name: revenue_per_active_customer
+    label: Revenue per Active Customer
+    definition: "Net Revenue ÷ Active Customers. The unit-economics heartbeat."
+    type: derived
+    expression: "net_revenue / active_customers"
+    model: monthly_revenue
+    time: month
+    dimensions: [product_category, customer_segment]
+    owner: CFO
+    certified: true
+
+  - name: cohort_retention
+    label: Cohort Retention
+    definition: "Active customers in month N ÷ customers in the cohort at month 0, by cohort age."
+    type: simple
+    expression: "active_customers by (cohort_month, months_since)"
+    model: customer_cohorts
+    time: month
+    dimensions: [customer_segment]
+    owner: VP Customer Operations
+    certified: false

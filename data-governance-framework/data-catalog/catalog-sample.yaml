@@ -1,0 +1,61 @@
+# Sample governance catalog entries (subset of the P1 estate).
+# The full production catalog lives in ../../data-catalog-lineage/assets/catalog.yaml
+# and is the single source of truth; this file shows the governance view:
+# every P1 asset carries an owner, a classification, a quality tier, and SLOs.
+version: "1.0"
+generated: "2026-12-03"
+schema:
+  business_owner: "the accountable executive for the asset's business value"
+  data_steward: "day-to-day decisions: definitions, master data, quality triage"
+  technical_owner: "keeps the model/pipeline running"
+  classification: "1=public 2=internal 3=confidential 4=restricted (classification policy)"
+  quality_tier: "P1/P2/P3 with SLOs per the quality policy"
+
+assets:
+  - id: silver.customer
+    name: customer (golden record)
+    layer: silver
+    domain: customer
+    business_owner: "VP Customer Operations"
+    data_steward: "[steward-customer-1]"
+    technical_owner: "[eng-platform-1]"
+    classification: 4            # contains PII
+    quality_tier: P1
+    slos:
+      min_pass_rate: 0.98
+      max_staleness_hours: 26
+      resolution_business_days: 5
+    consumers: [marts.monthly_revenue, marts.customer_cohorts, bi.revenue_dashboard]
+    notes: "Golden record per MDM policy; CRM is system of record."
+
+  - id: silver.order
+    name: order
+    layer: silver
+    domain: finance
+    business_owner: "VP Finance"
+    data_steward: "[steward-finance-1]"
+    technical_owner: "[eng-platform-2]"
+    classification: 3
+    quality_tier: P1
+    slos:
+      min_pass_rate: 0.98
+      max_staleness_hours: 26
+      resolution_business_days: 5
+    consumers: [marts.monthly_revenue]
+    notes: "Reconciled daily with ERP within 1% (consistency check in quality rules)."
+
+  - id: marts.monthly_revenue
+    name: monthly_revenue
+    layer: gold
+    domain: finance
+    business_owner: "CFO"
+    data_steward: "[steward-finance-1]"
+    technical_owner: "[eng-analytics-1]"
+    classification: 3
+    quality_tier: P1
+    slos:
+      min_pass_rate: 0.98
+      max_staleness_hours: 26
+    consumers: [bi.revenue_dashboard, board.monthly_flash]
+    certified: true              # signed off by governance; dashboards may depend on it
+    notes: "Definition: net booked revenue per glossary v2. Published only when the CI quality gate passes."

@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: int_order_lines
+    description: >
+      Conformed line-level fact. Implementation detail (CTE):
+      orders × items × product × golden customer, discounts allocated
+      proportionally, cancelled orders excluded.
+    columns:
+      - name: customer_id
+        tests:
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: product_id
+        tests:
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      - name: line_gross
+        tests: [not_null]

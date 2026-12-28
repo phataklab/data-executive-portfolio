@@ -1,0 +1,85 @@
+# Business glossary — the estate's single vocabulary.
+# Versioned: a change = new version + effective date + owner sign-off, then
+# consumers are notified via lineage. Dashboards and models must cite the version.
+version: "3.0"
+owner: data-governance-council
+terms:
+  - term: Revenue
+    version: 2
+    effective: "2025-01-01"
+    owner: CFO
+    definition: "Gross value of completed orders in the period, before discounts, refunds, or taxes."
+    formula: "SUM(gross_amount) WHERE status = 'completed'"
+    synonyms: [Gross Revenue]
+    retired_synonyms: [Bookings, "Sales"]   # do not use; causes 5–15% variance vs Revenue
+
+  - term: Net Revenue
+    version: 2
+    effective: "2025-01-01"
+    owner: CFO
+    definition: "Revenue after contractual discounts, minus refunds."
+    formula: "SUM(net_amount) WHERE status = 'completed'"
+    synonyms: []
+    retired_synonyms: [Recognized Revenue]   # check accrual vs booking basis before reusing
+
+  - term: Order
+    version: 1
+    effective: "2024-06-01"
+    owner: VP Finance
+    definition: "A customer transaction with one or more line items and a final status."
+
+  - term: Customer
+    version: 2
+    effective: "2025-01-01"
+    owner: VP Customer Operations
+    definition: "A legal account with at least one active subscription. A contact person is not a Customer."
+    retired_synonyms: [Contact, Contact Account]
+
+  - term: Active Customer
+    version: 2
+    effective: "2025-03-01"
+    owner: VP Customer Operations
+    definition: "A Customer with at least one completed Order in the trailing 3 months."
+    formula: "COUNT(DISTINCT customer_id) with a completed order in trailing 90 days"
+
+  - term: Churn Rate
+    version: 1
+    effective: "2025-03-01"
+    owner: VP Customer Operations
+    definition: "Active Customers at start of month with no completed Order in the month, ÷ Active Customers at start of month."
+
+  - term: Net Revenue Retention (NRR)
+    version: 1
+    effective: "2025-06-01"
+    owner: CFO
+    definition: "Net revenue this quarter from a cohort ÷ that cohort's net revenue in its first quarter, same cohort definition over time."
+
+  - term: CAC
+    version: 1
+    effective: "2025-06-01"
+    owner: VP Marketing
+    definition: "Total sales & marketing spend in the period ÷ new Customers acquired in the period."
+
+  - term: Average Order Value (AOV)
+    version: 1
+    effective: "2025-01-01"
+    owner: VP Finance
+    definition: "Net Revenue ÷ number of completed Orders."
+
+  - term: Product Category
+    version: 3
+    effective: "2025-09-01"
+    owner: VP Product
+    definition: "Commercial grouping of SKUs per the v3 taxonomy (software, services, …). Mapping owned by the Product pod."
+
+  - term: Customer Segment
+    version: 2
+    effective: "2025-02-01"
+    owner: VP Customer Operations
+    definition: "Account tier: enterprise, midmarket, smb — by annual contract value bands. Unknown when CRM has no tier."
+
+  - term: Region
+    version: 1
+    effective: "2024-06-01"
+    owner: CFO
+    definition: "Commercial region of the customer's billing entity: na, emea, apac."

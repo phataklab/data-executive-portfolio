@@ -1,0 +1,51 @@
+sources:
+  # Demo sources: point these at your real CRM/ERP schemas.
+  - name: crm
+    description: Customer records extracted from the CRM.
+    database: samples
+    schema: crm
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 26, period: hour}
+      error_after: {count: 36, period: hour}
+    tables:
+      - name: customers
+        description: One row per account/contact, as the CRM knows it.
+        columns:
+          - name: customer_id
+            tests: [unique, not_null]
+          - name: email
+            tests: [not_null]
+
+  - name: erp
+    description: Transactional order data extracted from the ERP.
+    database: samples
+    schema: erp
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 26, period: hour}
+      error_after: {count: 36, period: hour}
+    tables:
+      - name: orders
+        description: One row per order header.
+        columns:
+          - name: order_id
+            tests: [unique, not_null]
+          - name: customer_id
+            tests: [not_null]
+          - name: status
+            tests:
+              - accepted_values:
+                  values: [completed, refunded, cancelled]
+      - name: order_items
+        description: One row per order line.
+        columns:
+          - name: order_id
+            tests: [not_null]
+          - name: product_id
+            tests: [not_null]
+      - name: products
+        description: Product catalog as known by the ERP.
+        columns:
+          - name: product_id
+            tests: [unique, not_null]

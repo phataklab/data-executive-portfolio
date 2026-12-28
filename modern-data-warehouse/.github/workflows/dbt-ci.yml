@@ -1,0 +1,68 @@
+# CI: build the warehouse, run every test, generate docs.
+# The same job can be extended with the quality gate (../data-quality/scripts/quality_gate.py)
+# as a publish step in a full deployment.
+name: dbt CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  dbt-build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dbt
+          POSTGRES_PASSWORD: dbt
+          POSTGRES_DB: samples
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dbt
+        run: pip install dbt-postgres
+
+      - name: Wait for postgres
+        run: |
+          until psql -h localhost -U dbt -d samples -c 'select 1' >/dev/null 2>&1; do
+            sleep 2
+          done
+
+      - name: Seed demo source data
+        run: psql -h localhost -U dbt -d samples -f ci/demo-source-data.sql
+
+      - name: dbt build (models + tests + snapshot)
+        env:
+          DBT_PROFILES_DIR: ci
+          DBT_DATABASE: samples
+          DBT_SCHEMA: dbt_ci
+        run: dbt build --profiles-dir ci --no-use-experimental-parser
+
+      - name: dbt docs generate
+        env:
+          DBT_PROFILES_DIR: ci
+        run: dbt docs generate --profiles-dir ci
+
+      - name: Upload docs artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-artifacts
+          path: |
+            target/run
+            target/manifest.json
+            target/catalog.json

@@ -1,0 +1,75 @@
+# Data quality rule catalog — the machine-readable half of the quality policy.
+#
+# Consumed by:  scripts/quality_gate.py  (build-time gate)
+# Importable into: any catalog/quality platform (the YAML is the contract).
+#
+# Conventions:
+#   tier:  P1 = board/exec & MDM   P2 = operational   P3 = exploration (advisory)
+#   sla:   min_pass_rate = average rule pass-rate the dataset must meet
+#          max_staleness_hours = freshness SLO (optional)
+#   rules: not_null | unique | range(min,max) | accepted_values | positive | expression
+#          (expression = raw WHERE clause selecting BAD rows — for anything custom)
+version: 1
+
+datasets:
+  - id: silver.customer
+    table: customers                 # demo table name; in prod: silver.customer
+    tier: P1
+    sla:
+      min_pass_rate: 0.98
+      max_staleness_hours: 26
+      freshness_column: _loaded_at
+    rules:
+      - { id: customer.id_not_null,   type: not_null,        column: customer_id }
+      - { id: customer.id_unique,     type: unique,          column: customer_id }
+      - { id: customer.email_present, type: not_null,        column: email }
+      - { id: customer.segment_valid, type: accepted_values, column: segment,
+          values: [enterprise, midmarket, smb, unknown] }
+      - { id: customer.fresh,         type: freshness }
+
+  - id: silver.order
+    table: orders
+    tier: P1
+    sla:
+      min_pass_rate: 0.98
+      max_staleness_hours: 26
+      freshness_column: _loaded_at
+    rules:
+      - { id: order.id_unique,      type: unique,          column: order_id }
+      - { id: order.ref_valid,      type: expression,
+          expression: "customer_id is null or customer_id not in (select customer_id from customers)" }
+      - { id: order.status_valid,   type: accepted_values, column: status,
+          values: [completed, refunded, cancelled] }
+      - { id: order.net_sane,       type: expression, expression: "net_amount < 0" }
+      - { id: order.fresh,          type: freshness }
+
+  - id: silver.order_item
+    table: order_items
+    tier: P1
+    sla:
+      min_pass_rate: 0.98
+    rules:
+      - { id: item.qty_positive,  type: positive, column: quantity }
+      - { id: item.price_positive, type: positive, column: unit_price }
+      - { id: item.ref_valid,     type: expression,
+          expression: "order_id not in (select order_id from orders)" }
+
+  - id: silver.product
+    table: products
+    tier: P2
+    sla:
+      min_pass_rate: 0.95
+    rules:
+      - { id: product.id_unique,    type: unique,   column: product_id }
+      - { id: product.price_positive, type: positive, column: unit_price }
+
+  - id: marts.monthly_revenue
+    table: monthly_revenue
+    tier: P1
+    sla:
+      min_pass_rate: 0.98
+    rules:
+      - { id: rev.net_present,  type: not_null, column: net_revenue }
+      - { id: rev.net_sane,     type: expression, expression: "net_revenue < 0" }
+      - { id: rev.counts_sane,  type: positive, column: order_count }
+      - { id: rev.month_range,  type: range, column: month, min: "2024-01-01" }

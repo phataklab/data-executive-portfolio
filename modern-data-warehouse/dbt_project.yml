@@ -1,0 +1,28 @@
+name: modern_warehouse
+version: "1.0.0"
+config-version: 2
+
+profile: modern_warehouse
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+models:
+  modern_warehouse:
+    # SILVER — conformed, one view per source table
+    staging:
+      +materialized: view
+      +tags: ["silver"]
+    # INTERMEDIATE — implementation detail, never published
+    intermediate:
+      +materialized: cte
+      +tags: ["intermediate"]
+    # GOLD — decision models; these are what BI and the board consume
+    marts:
+      +materialized: table
+      +tags: ["gold"]
+      +grants:
+        select: ["role_data_consumers"]
+
+clean-targets: ["dbt"]

@@ -1,0 +1,25 @@
+# Local + CI profile. Point the outputs at your real warehouse in production;
+# secrets (passwords, keys) come from the environment, never from this file.
+modern_warehouse:
+  target: ci
+  outputs:
+    ci:
+      type: postgres
+      host: localhost
+      user: dbt
+      password: dbt
+      port: 5432
+      dbname: samples
+      schema: dbt_ci
+      threads: 4
+    # Example for your real estate — uncomment and fill via env:
+    # prod:
+    #   type: snowflake          # or bigquery / databricks
+    #   account: "{{ env.DBT_ACCOUNT }}"
+    #   user: "{{ env.DBT_USER }}"
+    #   password: "{{ env.DBT_PASSWORD }}"
+    #   role: TRANSFORMER
+    #   warehouse: TRANSFORMING
+    #   database: ANALYTICS
+    #   schema: dbt_prod
+    #   threads: 8
